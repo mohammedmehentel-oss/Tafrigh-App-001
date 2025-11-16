@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TafrighApp — إدارة تفريغ السلع</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0d6efd" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📦 TafrighApp</div>
+    <div class="actions">
+      <button id="installBtn" class="btn ghost" style="display:none">⬇️ تثبيت</button>
+      <button id="themeBtn" class="btn ghost">🌤 تبديل ثيم</button>
+    </div>
+  </header>
+
+  <nav class="leftnav">
+    <button class="navbtn active" data-tab="workers">👷 العمال</button>
+    <button class="navbtn" data-tab="operations">➕ العمليات</button>
+    <button class="navbtn" data-tab="withdraws">💸 السحوبات</button>
+    <button class="navbtn" data-tab="summary">📊 الملخص</button>
+    <button class="navbtn" data-tab="charts">📈 الإحصائيات</button>
+  </nav>
+
+  <main class="main">
+    <!-- Workers -->
+    <section id="tab-workers" class="tabpage">
+      <div class="card">
+        <h3>إدارة العمال</h3>
+        <div class="form-row">
+          <input id="workerName" placeholder="اسم العامل">
+          <button class="btn btn-success" onclick="addWorker()">➕ إضافة</button>
+        </div>
+      </div>
+      <div id="workersList" class="list"></div>
+    </section>
+
+    <!-- Operations -->
+    <section id="tab-operations" class="tabpage hidden">
+      <div class="card">
+        <h3>إضافة عملية تفريغ</h3>
+        <input id="opItem" placeholder="اسم السلعة (اختياري)">
+        <div class="form-row">
+          <input id="opQty" type="number" placeholder="الكمية">
+          <input id="opCoef" type="number" placeholder="المعامل">
+        </div>
+        <label>اختر العمال المشاركين</label>
+        <div id="opWorkers" class="workers-grid"></div>
+
+        <div class="form-row">
+          <button class="btn btn-primary" onclick="addOperation()">📌 حفظ العملية</button>
+          <button class="btn ghost" onclick="clearOpForm()">✖ مسح</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>فلترة حسب التاريخ</h4>
+        <input id="filterDate" type="date" onchange="renderOperations()">
+      </div>
+
+      <div id="operationsList" class="list"></div>
+    </section>
+
+    <!-- Withdraws -->
+    <section id="tab-withdraws" class="tabpage hidden">
+      <div class="card">
+        <h3>سجل السحوبات - إضافة سحب</h3>
+        <select id="withdrawWorker"></select>
+        <input id="withdrawAmount" type="number" placeholder="المبلغ (دج)">
+        <div class="form-row">
+          <button class="btn btn-warning" onclick="addWithdraw()">💸 إضافة سحب</button>
+          <button class="btn ghost" onclick="clearWithdrawForm()">✖ مسح</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4>السجلات</h4>
+        <div id="withdrawList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- Summary -->
+    <section id="tab-summary" class="tabpage hidden">
+      <div class="card">
+        <h3>ملخص المستحقات لكل عامل</h3>
+        <div id="summaryList" class="list"></div>
+      </div>
+    </section>
+
+    <!-- Charts -->
+    <section id="tab-charts" class="tabpage hidden">
+      <div class="card">
+        <h3>أرباح العمال (Bar)</h3>
+        <canvas id="chartWorkers" height="120"></canvas>
+      </div>
+      <div class="card">
+        <h3>عدد العمليات (خط شهري)</h3>
+        <canvas id="chartOps" height="120"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <!-- Sidebar detail modal -->
+  <div id="detailModal" class="modal hidden" onclick="closeModal(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <button class="close" onclick="closeDetail()">✖</button>
+      <div id="detailContent"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+
+  <script>
+    // PWA: beforeinstallprompt handling
+    let deferredPrompt;
+    const installBtn = document.getElementById('installBtn');
+    window.addEventListener('beforeinstallprompt', (e)=> {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'inline-block';
+    });
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      installBtn.style.display = 'none';
+    });
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(e => console.warn('SW failed', e));
+    }
+  </script>
+</body>
+</html>
